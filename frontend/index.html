@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0f172a" />
+    <meta
+      name="description"
+      content="SmartCapture: On-field mobile app to photograph handwritten student sheets, extract structured rows with AI, and compile into a list."
+    />
+    <title>SmartCapture — Compiled Student Capture</title>
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <img src="/icon.svg" alt="" class="brand-icon" width="34" height="34" />
+          <div>
+            <h1 class="brand-title">SmartCapture</h1>
+            <p class="brand-subtitle">On-Field Student List Collector</p>
+          </div>
+        </div>
+        <div id="statusBadge" class="status-badge" aria-live="polite">
+          <span class="status-dot"></span>
+          <span class="status-text">Checking...</span>
+        </div>
+      </header>
+
+      <!-- Mobile Tab Bar -->
+      <div class="tabs" role="tablist" aria-label="App Views">
+        <button
+          type="button"
+          id="tabScanBtn"
+          class="tab-btn active"
+          role="tab"
+          aria-selected="true"
+        >
+          Scan Paper
+        </button>
+        <button
+          type="button"
+          id="tabRecordsBtn"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+        >
+          Compiled List <span id="recordsCountBadge" class="count-pill">0</span>
+        </button>
+      </div>
+
+      <main class="main-content">
+        <!-- Global Alert Banner -->
+        <div id="alertBanner" class="alert hidden" role="alert">
+          <span id="alertMessage"></span>
+          <button
+            type="button"
+            id="alertCloseBtn"
+            class="alert-close"
+            aria-label="Dismiss message"
+          >
+            &times;
+          </button>
+        </div>
+
+        <!-- VIEW 1: SCANNER WORKFLOW -->
+        <div id="scanView" class="view-stack">
+          <nav class="stepper" aria-label="Capture workflow progress">
+            <div class="step active" data-step="1">
+              <span class="step-num">1</span>
+              <span class="step-label">Photo</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step" data-step="2">
+              <span class="step-num">2</span>
+              <span class="step-label">Verify Rows</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step" data-step="3">
+              <span class="step-num">3</span>
+              <span class="step-label">Compiled</span>
+            </div>
+          </nav>
+
+          <!-- Capture / Upload Card -->
+          <section id="captureSection" class="card capture-card">
+            <div id="dropZone" class="drop-zone">
+              <div class="hero-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+              </div>
+              <h2 class="card-title">Snap Handwritten Sheet or Form</h2>
+              <p class="card-desc">
+                Extracts each student as a separate row with: student name, mobile 1,
+                mobile 2, email ID, school name, current grade, and course looking for.
+              </p>
+
+              <div class="capture-actions">
+                <label for="cameraInput" class="btn btn-primary btn-lg">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                    <circle cx="12" cy="13" r="4" />
+                  </svg>
+                  <span>Take Photo</span>
+                </label>
+                <input
+                  id="cameraInput"
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  hidden
+                />
+
+                <label for="uploadInput" class="btn btn-secondary btn-lg">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                  <span>Upload Image</span>
+                </label>
+                <input
+                  id="uploadInput"
+                  type="file"
+                  accept="image/*"
+                  hidden
+                />
+              </div>
+
+              <label class="toggle-row">
+                <input type="checkbox" id="autoExtractToggle" checked />
+                <span>Auto-read handwriting immediately after capture</span>
+              </label>
+            </div>
+          </section>
+
+          <!-- Image Preview Card -->
+          <section id="previewSection" class="card hidden">
+            <div class="card-header-row">
+              <div>
+                <h2 class="card-title">Captured Photo</h2>
+                <span id="imageMetaBadge" class="meta-text"></span>
+              </div>
+              <button type="button" id="toggleZoomBtn" class="btn btn-sm btn-secondary">
+                Zoom
+              </button>
+            </div>
+
+            <div id="previewFrame" class="preview-frame">
+              <img id="previewImage" src="" alt="Captured paper preview" />
+              <div id="extractOverlay" class="scan-overlay hidden" aria-live="polite">
+                <div class="spinner"></div>
+                <p>Reading student rows...</p>
+              </div>
+            </div>
+
+            <div id="previewActions" class="button-row">
+              <button type="button" id="retakeBtn" class="btn btn-ghost">
+                Retake
+              </button>
+              <button type="button" id="extractBtn" class="btn btn-primary">
+                <span>Extract Rows</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Editable Student Rows Card -->
+          <section id="formSection" class="card hidden">
+            <div class="card-header-row">
+              <div>
+                <h2 id="extractedTitle" class="card-title">Extracted Students</h2>
+                <p class="card-subtitle">Each student saves as one row in the compiled list.</p>
+              </div>
+              <button type="button" id="addStudentBtn" class="btn btn-sm btn-secondary">
+                + Add Row
+              </button>
+            </div>
+
+            <form id="fieldsForm" class="fields-form" novalidate>
+              <div id="studentsContainer" class="students-container"></div>
+
+              <div class="sticky-save-bar">
+                <button
+                  type="button"
+                  id="rescanBtn"
+                  class="btn btn-ghost"
+                >
+                  Re-scan
+                </button>
+                <button
+                  type="submit"
+                  id="saveBtn"
+                  class="btn btn-success btn-lg"
+                >
+                  <span>Save to Compiled List</span>
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Save Confirmation Card -->
+          <section id="successSection" class="card success-card hidden">
+            <div class="success-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </div>
+            <h2 id="successTitle" class="card-title">Rows Added to Compiled List</h2>
+            <p id="successDetails" class="card-desc"></p>
+            <div id="savedSummary" class="saved-summary"></div>
+            <div class="success-actions">
+              <button type="button" id="scanAnotherBtn" class="btn btn-primary btn-lg full-width">
+                Scan Next Paper
+              </button>
+              <button type="button" id="viewRecordsAfterSaveBtn" class="btn btn-secondary full-width">
+                Open Compiled List
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <!-- VIEW 2: COMPILED LIST TABLE & CSV EXPORT -->
+        <div id="recordsView" class="view-stack hidden">
+          <section class="card">
+            <div class="card-header-row">
+              <div>
+                <h2 class="card-title">Compiled Student List</h2>
+                <p id="recordsSubtitle" class="card-subtitle">
+                  Each student is one row across the 7 fixed columns.
+                </p>
+              </div>
+              <div class="header-btn-group">
+                <button type="button" id="clearAllBtn" class="btn btn-sm btn-ghost">
+                  Clear
+                </button>
+                <button type="button" id="exportCsvBtn" class="btn btn-sm btn-primary">
+                  Export CSV
+                </button>
+              </div>
+            </div>
+
+            <div class="toolbar-row">
+              <input
+                type="search"
+                id="recordsSearchInput"
+                class="search-input"
+                placeholder="Search student, mobile, school, grade, course..."
+                aria-label="Search compiled list"
+              />
+              <div class="view-toggle" role="group" aria-label="View mode">
+                <button type="button" id="viewTableBtn" class="view-toggle-btn active">Table</button>
+                <button type="button" id="viewCardsBtn" class="view-toggle-btn">Cards</button>
+              </div>
+            </div>
+
+            <div id="recordsEmptyState" class="empty-state hidden">
+              <p>No student rows saved yet. Tap <strong>Scan Paper</strong> to capture a sheet.</p>
+            </div>
+
+            <!-- Compiled Spreadsheet Table -->
+            <div id="recordsTableWrap" class="table-wrap hidden">
+              <table class="compiled-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>student name</th>
+                    <th>mobile 1</th>
+                    <th>mobile 2</th>
+                    <th>email ID</th>
+                    <th>school name</th>
+                    <th>current grade</th>
+                    <th>course looking for</th>
+                    <th>captured_at</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="recordsTableBody"></tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Card View -->
+            <div id="recordsList" class="records-list hidden"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

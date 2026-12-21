@@ -1,0 +1,17 @@
+{
+  "name": "SmartCapture — Field Data Collector",
+  "short_name": "SmartCapture",
+  "description": "Snap handwritten papers, forms, and cards on the go. AI extracts every detail into dynamic editable records and syncs or exports to Google Sheets.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
